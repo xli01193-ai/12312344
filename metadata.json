@@ -1,0 +1,6 @@
+{
+  "name": "SmartSprout 智慧單字學習系統",
+  "description": "SmartSprout 是一個結合 Gemini AI 的智慧單字學習與複習系統，支援單字管理、狀態切換、AI 情境例句生成、以及使用者登入註冊功能。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

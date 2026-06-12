@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Catch-all safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Auth & validation helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Helper validation for Vocabulary
+    function isValidVocabulary(data) {
+      return data.userId is string 
+        && data.userId.size() <= 128
+        && data.word is string
+        && data.word.size() > 0
+        && data.word.size() <= 200
+        && data.translation is string
+        && data.translation.size() > 0
+        && data.translation.size() <= 500
+        && data.status is string
+        && (data.status == "learning" || data.status == "mastered")
+        && (!("exampleSentence" in data) || (data.exampleSentence is string && data.exampleSentence.size() <= 2000))
+        && (!("exampleTranslation" in data) || (data.exampleTranslation is string && data.exampleTranslation.size() <= 2000))
+        && data.createdAt is timestamp;
+    }
+
+    // Helper validation for TestSubmission
+    function isValidTestSubmission(data) {
+      return data.userId is string
+        && data.userId.size() <= 128
+        && data.userEmail is string
+        && data.userEmail.size() <= 200
+        && data.content is string
+        && data.content.size() <= 5000
+        && data.submittedAt is timestamp;
+    }
+
+    match /vocabularies/{vocabularyId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && isValidVocabulary(incoming());
+
+      allow update: if isSignedIn()
+        && existing().userId == request.auth.uid
+        && incoming().userId == request.auth.uid
+        && isValidVocabulary(incoming())
+        && (
+          // Action 1: status change
+          incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          // Action 2: adding translation of AI sample
+          || incoming().diff(existing()).affectedKeys().hasOnly(['exampleSentence', 'exampleTranslation'])
+          // Action 3: full update
+          || incoming().diff(existing()).affectedKeys().hasOnly(['word', 'translation', 'status', 'exampleSentence', 'exampleTranslation'])
+        );
+
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    match /tests/{testId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && incoming().userId == request.auth.uid
+        && incoming().submittedAt == request.time
+        && isValidTestSubmission(incoming());
+      
+      // Test documents cannot be updated or deleted for absolute integrity logs
+      allow update, delete: if false;
+    }
+  }
+}

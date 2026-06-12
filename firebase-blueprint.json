@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "Vocabulary": {
+      "title": "Vocabulary",
+      "description": "An English vocabulary word stored by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this vocabulary word"
+        },
+        "word": {
+          "type": "string",
+          "description": "The English vocabulary word"
+        },
+        "translation": {
+          "type": "string",
+          "description": "The Chinese translation"
+        },
+        "status": {
+          "type": "string",
+          "description": "Either 'learning' or 'mastered'"
+        },
+        "exampleSentence": {
+          "type": "string",
+          "description": "Optional AI-generated example sentence"
+        },
+        "exampleTranslation": {
+          "type": "string",
+          "description": "Optional translation of the AI-generated example sentence"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The time the vocabulary was saved"
+        }
+      },
+      "required": ["userId", "word", "translation", "status", "createdAt"]
+    },
+    "TestSubmission": {
+      "title": "TestSubmission",
+      "description": "A simple database record for custom forms write testing.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the submitter"
+        },
+        "userEmail": {
+          "type": "string",
+          "description": "The email of the submitter"
+        },
+        "content": {
+          "type": "string",
+          "description": "The content entered in the input text field"
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp of this test submission"
+        }
+      },
+      "required": ["userId", "userEmail", "content", "submittedAt"]
+    }
+  },
+  "firestore": {
+    "/vocabularies/{vocabularyId}": {
+      "schema": "Vocabulary",
+      "description": "Store English vocabularies"
+    },
+    "/tests/{testId}": {
+      "schema": "TestSubmission",
+      "description": "Store simple text submissions for testing Firestore connection"
+    }
+  }
+}
